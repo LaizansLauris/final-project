@@ -1,10 +1,13 @@
 import logic
 from storage import load_expenses, save_expenses
+import export  # Modulis eksportēšanai uz CSV
 from datetime import date
 
+# Pieejamās kategorijas
 CATEGORIES = ["Ēdiens", "Transports", "Izklaide", "Komunālie maksājumi", "Veselība", "Iepirkšanās", "Cits"]
 
 def add_expense(expenses):
+    """Pievieno jaunu izdevumu un saglabā to."""
     print("\n--- Pievienot jaunu izdevumu ---")
     today = date.today().strftime("%Y-%m-%d")
     date_input = input(f"Datums (YYYY-MM-DD) [{today}]: ") or today
@@ -19,9 +22,9 @@ def add_expense(expenses):
         description = input("Apraksts: ")
         
         new_expense = {
-            "date": date_input, 
-            "amount": round(amount, 2), 
-            "category": category, 
+            "date": date_input,
+            "amount": round(amount, 2),
+            "category": category,
             "description": description
         }
         expenses.append(new_expense)
@@ -31,7 +34,7 @@ def add_expense(expenses):
         print("❌ Kļūda: Nepareiza ievade.")
 
 def show_expenses(expenses_list, title=None):
-    """Attēlo izdevumus tieši tā, kā parādīts paraugā."""
+    """Attēlo izdevumu sarakstu formatētā veidā."""
     if not expenses_list:
         print("\nSaraksts ir tukšs.")
         return
@@ -40,13 +43,14 @@ def show_expenses(expenses_list, title=None):
         print(f"\n{title} izdevumi:")
     
     for i, exp in enumerate(expenses_list, 1):
-        # Formatējums: Nr) Datums | Summa EUR | Kategorija | Apraksts
+        # Formatējums atbilstoši paraugam: Nr) Datums | Summa | Kategorija | Apraksts
         print(f"{i}) {exp['date']} | {exp['amount']:>6.2f} EUR | {exp['category']:<15} | {exp['description']}")
     
     total = logic.sum_total(expenses_list)
     print(f"Kopā: {total:.2f} EUR ({len(expenses_list)} ieraksti)")
 
 def filter_menu(expenses):
+    """Mēneša filtrēšanas izvēlne."""
     months = logic.get_available_months(expenses)
     if not months:
         print("\nNav datu, ko filtrēt.")
@@ -65,8 +69,8 @@ def filter_menu(expenses):
         print("❌ Nepareiza izvēle.")
 
 def delete_expense(expenses):
-    print("\nIzdevumi:")
-    show_expenses(expenses)
+    """Ieraksta dzēšanas funkcija."""
+    show_expenses(expenses, title="Izdevumi")
     if not expenses: return
     
     try:
@@ -81,29 +85,51 @@ def delete_expense(expenses):
         else:
             print("❌ Nepareizs numurs.")
     except ValueError:
-        print("❌ Lūdzu ievadi skaitli.")
+        print("❌ Lūdzu ievadiet skaitli.")
 
 def main():
+    """Galvenais programmas cikls."""
     expenses = load_expenses()
     while True:
         print("\n" + "="*30)
         print("   IZDEVUMU IZSEKOTĀJS")
         print("="*30)
-        print("1) Pievienot izdevumu\n2) Parādīt visus izdevumus\n3) Filtrēt pēc mēneša\n4) Kopsavilkums pa kategorijām\n5) Dzēst ierakstu\n7) Iziet")
+        print("1) Pievienot izdevumu")
+        print("2) Parādīt visus izdevumus")
+        print("3) Filtrēt pēc mēneša")
+        print("4) Kopsavilkums pa kategorijām")
+        print("5) Dzēst ierakstu")
+        print("6) Eksportēt uz CSV")
+        print("7) Iziet")
         
         choice = input("\nIzvēlies darbību: > ")
         
-        if choice == "1": add_expense(expenses)
-        elif choice == "2": show_expenses(expenses)
-        elif choice == "3": filter_menu(expenses)
+        if choice == "1":
+            add_expense(expenses)
+        elif choice == "2":
+            show_expenses(expenses)
+        elif choice == "3":
+            filter_menu(expenses)
         elif choice == "4":
             summary = logic.sum_by_category(expenses)
             print("\n--- Kopsavilkums pa kategorijām ---")
+            if not summary:
+                print("Nav datu kopsavilkumam.")
             for cat, total in summary.items():
-                print(f"{cat:<15}: {total:>8.2f} EUR")
-        elif choice == "5": delete_expense(expenses)
-        elif choice == "7": break
-        else: print("❌ Nepareiza izvēle.")
+                print(f"{cat:<20}: {total:>8.2f} EUR")
+        elif choice == "5":
+            delete_expense(expenses)
+        elif choice == "6":
+            success, message = export.export_to_csv(expenses)
+            if success:
+                print(f"✅ {message}")
+            else:
+                print(f"❌ {message}")
+        elif choice == "7":
+            print("Ardievu!")
+            break
+        else:
+            print("❌ Nepareiza izvēle, mēģiniet vēlreiz.")
 
 if __name__ == "__main__":
     main()
